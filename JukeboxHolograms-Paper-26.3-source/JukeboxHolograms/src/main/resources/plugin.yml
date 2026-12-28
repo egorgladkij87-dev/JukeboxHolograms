@@ -1,0 +1,6 @@
+name: JukeboxHolograms
+version: 1.0.0
+main: ru.server.jukeboxholograms.JukeboxHolograms
+api-version: '26.3'
+description: Displays a permanent music replacement hologram above every jukebox.
+authors: [OpenAI]
