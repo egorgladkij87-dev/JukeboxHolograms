@@ -121,7 +121,7 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
     private void removeHologram(Block block) {
         String source = sourceId(block);
         Location center = block.getLocation().add(0.5, 1.22, 0.5);
-        List<Entity> nearby = block.getWorld().getNearbyEntities(
+        var nearby = block.getWorld().getNearbyEntities(
                 center, 0.8, 2.0, 0.8,
                 e -> e instanceof TextDisplay
                         && MARKER.equals(e.getPersistentDataContainer()
