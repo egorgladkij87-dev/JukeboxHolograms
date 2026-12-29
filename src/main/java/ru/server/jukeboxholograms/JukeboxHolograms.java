@@ -1,4 +1,3 @@
-
 package ru.server.jukeboxholograms;
 
 import net.kyori.adventure.text.Component;
@@ -36,6 +35,7 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
 
     private NamespacedKey markerKey;
     private NamespacedKey sourceKey;
+    private MusicManager musicManager;
 
     private static final String MARKER = "jukebox_replacement_notice";
 
@@ -49,13 +49,15 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
 
         getServer().getPluginManager().registerEvents(this, this);
 
+        musicManager = new MusicManager(this);
+        musicManager.enable();
+
         Bukkit.getScheduler().runTask(this, () -> {
             for (World world : Bukkit.getWorlds()) {
                 for (Chunk chunk : world.getLoadedChunks()) {
                     scanChunk(chunk);
                 }
             }
-
             getLogger().info("Jukebox holograms initialized.");
         });
 
@@ -68,10 +70,16 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
         );
     }
 
+    @Override
+    public void onDisable() {
+        if (musicManager != null) {
+            musicManager.disable();
+        }
+    }
+
     @EventHandler
     public void onChunkLoad(ChunkLoadEvent event) {
         Chunk chunk = event.getChunk();
-
         Bukkit.getScheduler().runTask(this, () -> {
             if (chunk.getWorld().isChunkLoaded(chunk.getX(), chunk.getZ())) {
                 scanChunk(chunk);
@@ -128,7 +136,6 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
 
         String source = sourceId(block);
         Location location = block.getLocation().add(0.5, 1.22, 0.5);
-
         for (Entity entity : block.getWorld().getNearbyEntities(
                 location,
                 0.8,
@@ -139,7 +146,6 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
                         .get(markerKey, PersistentDataType.STRING))
                         && source.equals(e.getPersistentDataContainer()
                         .get(sourceKey, PersistentDataType.STRING)))) {
-
             TextDisplay display = (TextDisplay) entity;
             configureDisplay(display);
             return;
@@ -154,7 +160,6 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
                     PersistentDataType.STRING,
                     MARKER
             );
-
             display.getPersistentDataContainer().set(
                     sourceKey,
                     PersistentDataType.STRING,
@@ -174,7 +179,6 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
         display.setInvulnerable(true);
         display.setSilent(true);
         display.setGravity(false);
-
         // Уменьшаем размер текста.
         display.setTransformation(new Transformation(
                 new Vector3f(0, 0, 0),
@@ -189,17 +193,13 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
 
     private void updatePlayerVisibility() {
         for (Player player : Bukkit.getOnlinePlayers()) {
-
             // Проверяем блок, на который смотрит игрок.
             Block target = player.getTargetBlockExact(6);
-
             TextDisplay newDisplay = null;
 
             if (target != null && target.getType() == Material.JUKEBOX) {
                 String source = sourceId(target);
-
                 Location location = target.getLocation().add(0.5, 1.22, 0.5);
-
                 for (Entity entity : target.getWorld().getNearbyEntities(
                         location,
                         0.8,
@@ -210,7 +210,6 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
                                 .get(markerKey, PersistentDataType.STRING))
                                 && source.equals(e.getPersistentDataContainer()
                                 .get(sourceKey, PersistentDataType.STRING)))) {
-
                     newDisplay = (TextDisplay) entity;
                     break;
                 }
@@ -218,7 +217,6 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
 
             UUID playerId = player.getUniqueId();
             TextDisplay oldDisplay = visibleDisplays.get(playerId);
-
             if (oldDisplay == newDisplay) {
                 continue;
             }
@@ -240,7 +238,6 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
     private void removeHologram(Block block) {
         String source = sourceId(block);
         Location location = block.getLocation().add(0.5, 1.22, 0.5);
-
         var nearby = block.getWorld().getNearbyEntities(
                 location,
                 0.8,
@@ -252,17 +249,13 @@ public final class JukeboxHolograms extends JavaPlugin implements Listener {
                         && source.equals(entity.getPersistentDataContainer()
                         .get(sourceKey, PersistentDataType.STRING))
         );
-
         for (Entity entity : nearby) {
             if (entity instanceof TextDisplay display) {
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     player.hideEntity(this, display);
                 }
 
-                visibleDisplays.values().removeIf(
-                        visible -> visible.equals(display)
-                );
-
+                visibleDisplays.values().removeIf(visible -> visible.equals(display));
                 display.remove();
             }
         }
